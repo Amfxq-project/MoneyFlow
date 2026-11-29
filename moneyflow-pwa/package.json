@@ -1,0 +1,13 @@
+{
+  "name": "moneyflow",
+  "version": "2.0.0",
+  "description": "MoneyFlow — personal finance PWA (MYR, Bahasa Melayu & English). No runtime dependencies.",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node tests/core.test.js",
+    "start": "npx --yes serve -l 8080 ."
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}

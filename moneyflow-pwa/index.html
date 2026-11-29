@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MoneyFlow</title>
+<meta name="description" content="MoneyFlow — pengurus kewangan peribadi dalam Ringgit Malaysia. Personal finance manager in MYR.">
+<meta name="theme-color" content="#FBF8FF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MoneyFlow">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side"><div class="brand" id="sideBrand"></div><nav id="sideNav" aria-label="Modules"></nav></aside>
+  <div class="main">
+    <header class="top">
+      <div class="brand" id="topBrand"></div>
+      <div class="monthbar" id="monthBar" hidden><button type="button" class="btn ib" data-act="month-prev" aria-label="‹"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span id="monthLbl" aria-live="polite"></span><button type="button" class="btn ib" data-act="month-next" aria-label="›"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" id="monthToday" data-act="month-today">•</button></div>
+      <div class="top-r"><button type="button" id="installBtn" class="btn sm pri" data-act="install-app" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span>Install</span></button><button type="button" id="sync" class="sync" data-act="nav" data-to="preferences"><span>…</span></button></div>
+    </header>
+    <div id="banner"></div>
+    <main id="view"></main>
+  </div>
+  <nav class="bottom" id="bottomNav" aria-label="Main"></nav>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" hidden role="status" aria-live="polite"></div>
+<div id="tip" hidden></div>
+<noscript><p style="padding:24px;font-family:sans-serif">MoneyFlow memerlukan JavaScript. Sila aktifkan JavaScript dalam pelayar anda.</p></noscript>
+<script src="js/app.js" defer></script>
+</body>
+</html>
