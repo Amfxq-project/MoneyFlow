@@ -63,7 +63,7 @@ const formAct = label => `<div class="form-act">${btn('close-modal', t('cancel')
 function setErrs(form, errs) {
   for (const el of $$('[data-err]', form)) el.textContent = errs[el.dataset.err] || '';
   for (const el of $$('[data-f]', form)) el.classList.toggle('has-err', !!errs[el.dataset.f]);
-  const first = Object.keys(errs)[0]; if (first) { const i = form.querySelector(`[name="${first}"]`); if (i) i.focus(); }
+  const first = Object.keys(errs)[0]; if (first) { Sound.play('error'); const i = form.querySelector(`[name="${first}"]`); if (i) i.focus(); }
   return !Object.keys(errs).length;
 }
 const catOpts = () => S().categories.map(c => [c.id, catName(c.id)]);
@@ -135,6 +135,7 @@ function submitTx(form) {
     dbox.hidden = false;
     dbox.innerHTML = `<p class="alert a-warn">${ic('alert')}${t('dup.text', { d: fmtDate(dup.date), v: Money.fmt(dup.amount) })}</p><button type="button" class="btn sm" id="dupOk">${t('dup.addAnyway')}</button>`;
     $('#dupOk').onclick = () => { form.dataset.dupOk = '1'; form.requestSubmit(); };
+    Sound.play('error');
     return;
   }
   let rec = null;
@@ -145,7 +146,7 @@ function submitTx(form) {
     x.recId = rec.id; x.period = rec.start;
   }
   Store.commit(st => { const i = st.tx.findIndex(y => y.id === x.id); if (i >= 0) st.tx[i] = x; else st.tx.push(x); if (rec) st.recurring.push(rec); });
-  closeModal(); toast(old ? t('toast.updated') : rec ? t('toast.addedRepeat') : t('toast.added'));
+  closeModal(); Sound.play('success'); toast(old ? t('toast.updated') : rec ? t('toast.addedRepeat') : t('toast.added'));
 }
 
 /* ---------- Recurring (income + commitments) ---------- */
@@ -173,7 +174,7 @@ function submitRec(form) {
   if (!setErrs(form, errs)) return;
   const r = { id: fd.id || uid('rec'), type: fd.type, name: name.slice(0, 60), amount: a.value, day, start: fd.start, end: fd.end || null, catId: fd.type === 'expense' ? fd.catId : null, srcId: fd.type === 'income' ? fd.srcId : null, note: (fd.note || '').trim() };
   Store.commit(st => { const i = st.recurring.findIndex(x => x.id === r.id); if (i >= 0) st.recurring[i] = r; else st.recurring.push(r); });
-  closeModal(); toast(fd.id ? t('toast.updated') : t('toast.added'));
+  closeModal(); Sound.play('success'); toast(fd.id ? t('toast.updated') : t('toast.added'));
 }
 
 /* ---------- Goals, budgets, plan, opening, categories ---------- */
@@ -202,7 +203,7 @@ function submitBudget(form) {
   const fd = Object.fromEntries(new FormData(form)), errs = {}, out = {};
   for (const [k, v] of Object.entries(fd)) { if (!v.trim()) continue; const a = Money.parse(v); if (!a.ok) errs[k] = t('err.' + a.err); else out[k.slice(2)] = a.value; }
   if (!setErrs(form, errs)) return;
-  Store.commit(st => { st.budgets = out; }); closeModal(); toast(t('toast.saved'));
+  Store.commit(st => { st.budgets = out; }); closeModal(); Sound.play('success'); toast(t('toast.saved'));
 }
 function planForm() {
   const s = S(), ov = s.savingsPlan.overrides[UI.ym];
@@ -217,7 +218,7 @@ function submitPlan(form) {
   let o = null; if (fd.useOv) { o = Money.parse(fd.ov || '0', true); if (!o.ok) errs.ov = t('err.' + o.err); }
   if (!setErrs(form, errs)) return;
   Store.commit(st => { st.settings.plannedSavings = a.value; if (o) st.savingsPlan.overrides[UI.ym] = o.value; else delete st.savingsPlan.overrides[UI.ym]; });
-  closeModal(); toast(t('toast.saved'));
+  closeModal(); Sound.play('success'); toast(t('toast.saved'));
 }
 function openingForm() {
   openModal(t('sav.opening'), `<form data-form="opening" novalidate><p class="muted small">${t('sav.openingNote')}</p>${fld('amt', t('fld.amount'), moneyIn('amt', Money.dec(S().settings.openingSavings)))}${formAct()}</form>`);
@@ -228,7 +229,7 @@ function submitOpening(form) {
   const trial = { ...S(), settings: { ...S().settings, openingSavings: a.value } };
   const dates = [...new Set(S().tx.filter(y => y.type === 'withdraw').map(y => y.date))];
   if (dates.some(d => F.savingsBalance(trial, d) < 0)) { setErrs(form, { amt: t('err.openingNeg') }); return; }
-  Store.commit(st => { st.settings.openingSavings = a.value; }); closeModal(); toast(t('toast.saved'));
+  Store.commit(st => { st.settings.openingSavings = a.value; }); closeModal(); Sound.play('success'); toast(t('toast.saved'));
 }
 function catForm(kind, c, returnDraft) {
   const L = c ? (kind === 'cat' ? catLook(c.id) : srcLook(c.id)) : { name: '', icon: kind === 'cat' ? 'bag' : 'coins', color: 'lavender' };
@@ -250,7 +251,7 @@ function submitCat(form) {
   const newId = fd.id || uid(fd.kind === 'cat' ? 'c' : 's');
   Store.commit(st => { const l = st[listKey], i = l.findIndex(c => c.id === fd.id); if (i >= 0) { const c = { ...l[i], icon, color }; if (!c.key || name !== t((fd.kind === 'cat' ? 'cat.' : 'src.') + c.key)) c.name = name; l[i] = c; } else l.push({ id: newId, name, icon, color }); });
   const back = UI.catReturn; UI.catReturn = null;
-  closeModal(); toast(t('toast.saved'));
+  closeModal(); Sound.play('success'); toast(t('toast.saved'));
   if (back) txForm({ ...back, [fd.kind === 'cat' ? 'catId' : 'srcId']: newId });
 }
 
@@ -318,7 +319,7 @@ function submitImport(form) {
   confirmBox({
     title: t('imp.confirmTitle'), ok: t(mode === 'merge' ? 'imp.doMerge' : 'imp.doReplace'), danger: mode === 'replace',
     text: t('imp.summary', { tx: inc.tx.length, rec: inc.recurring.length, goals: inc.goals.length, bad: res.report.dropped, skip: skipped }) + (mode === 'replace' ? ' ' + t('imp.replaceWarn') : ''),
-    onOk: async () => { await safeRestorePoint(t('rp.beforeImport')); Store.replace(merged); closeModal(); toast(t('toast.imported')); }
+    onOk: async () => { await safeRestorePoint(t('rp.beforeImport')); Store.replace(merged); closeModal(); Sound.play('success'); toast(t('toast.imported')); }
   });
 }
 async function safeRestorePoint(label) { try { await Store.createRestore(label); } catch (e) { } }
@@ -357,8 +358,8 @@ const ACT = {
   'del-tx': el => {
     const x = S().tx.find(y => y.id === el.dataset.id); if (!x) return;
     confirmBox({ title: t('del.txTitle'), text: t('del.txText', { n: esc(txTitle(x)), v: Money.fmt(x.amount), d: fmtDate(x.date) }), ok: t('delete'), danger: true, onOk: () => {
-      if (x.type === 'save' || x.type === 'withdraw') { const trial = { ...S(), tx: S().tx.filter(y => y.id !== x.id) }; const dates = [...new Set(trial.tx.filter(y => y.type === 'withdraw').map(y => y.date))]; if (dates.some(d => F.savingsBalance(trial, d) < 0 || (x.goalId && F.savingsBalance(trial, d, x.goalId) < 0))) { closeModal(); toast(t('err.delNeg')); return; } }
-      Store.commit(st => { st.tx = st.tx.filter(y => y.id !== x.id); }); closeModal();
+      if (x.type === 'save' || x.type === 'withdraw') { const trial = { ...S(), tx: S().tx.filter(y => y.id !== x.id) }; const dates = [...new Set(trial.tx.filter(y => y.type === 'withdraw').map(y => y.date))]; if (dates.some(d => F.savingsBalance(trial, d) < 0 || (x.goalId && F.savingsBalance(trial, d, x.goalId) < 0))) { closeModal(); Sound.play('error'); toast(t('err.delNeg')); return; } }
+      Store.commit(st => { st.tx = st.tx.filter(y => y.id !== x.id); }); closeModal(); Sound.play('delete');
       toast(t('toast.deleted'), () => { if (!S().tx.some(y => y.id === x.id)) Store.commit(st => { st.tx.push(x); }); });
     } });
   },
@@ -366,25 +367,26 @@ const ACT = {
   'rec-edit': el => { const r = S().recurring.find(x => x.id === el.dataset.id); if (r) recForm(r.type, r); },
   'rec-del': el => {
     const r = S().recurring.find(x => x.id === el.dataset.id); if (!r) return;
-    confirmBox({ title: t('del.recTitle'), text: t('del.recText', { n: esc(r.name) }), ok: t('delete'), danger: true, onOk: () => { Store.commit(st => { st.recurring = st.recurring.filter(x => x.id !== r.id); }); closeModal(); toast(t('toast.deleted')); } });
+    confirmBox({ title: t('del.recTitle'), text: t('del.recText', { n: esc(r.name) }), ok: t('delete'), danger: true, onOk: () => { Store.commit(st => { st.recurring = st.recurring.filter(x => x.id !== r.id); }); closeModal(); Sound.play('delete'); toast(t('toast.deleted')); } });
   },
   'rec-pay': el => {
     // One tap: record it now with the planned amount; edit the transaction later if the figure differed.
     const r = S().recurring.find(x => x.id === el.dataset.id); if (!r) return;
-    if (F.linked(S(), r, UI.ym)) { toast(t('err.alreadyRecorded')); return; }
+    if (F.linked(S(), r, UI.ym)) { Sound.play('error'); toast(t('err.alreadyRecorded')); return; }
     const x = { id: uid('tx'), type: r.type, amount: r.amount, date: defaultDate(UI.ym, UI.ym === D.curYM() ? 0 : r.day), note: r.name, catId: r.type === 'expense' ? r.catId : null, srcId: r.type === 'income' ? r.srcId : null, goalId: null, recId: r.id, period: UI.ym, createdAt: Date.now(), updatedAt: Date.now() };
     Store.commit(st => { st.tx.push(x); });
+    Sound.play('success');
     toast(t(r.type === 'income' ? 'toast.received' : 'toast.paid', { v: Money.fmt(r.amount) }), () => { Store.commit(st => { st.tx = st.tx.filter(y => y.id !== x.id); }); });
   },
   'rec-undo': el => {
     const r = S().recurring.find(x => x.id === el.dataset.id), x = r && F.linked(S(), r, UI.ym); if (!x) return;
-    confirmBox({ title: t(r.type === 'income' ? 'act.undoReceive' : 'act.undoPay'), text: t('del.undoText', { n: esc(r.name), v: Money.fmt(x.amount) }), ok: t('confirm'), danger: true, onOk: () => { Store.commit(st => { st.tx = st.tx.filter(y => y.id !== x.id); }); closeModal(); toast(t('toast.deleted'), () => { if (!S().tx.some(y => y.id === x.id)) Store.commit(st => { st.tx.push(x); }); }); } });
+    confirmBox({ title: t(r.type === 'income' ? 'act.undoReceive' : 'act.undoPay'), text: t('del.undoText', { n: esc(r.name), v: Money.fmt(x.amount) }), ok: t('confirm'), danger: true, onOk: () => { Store.commit(st => { st.tx = st.tx.filter(y => y.id !== x.id); }); closeModal(); Sound.play('delete'); toast(t('toast.deleted'), () => { if (!S().tx.some(y => y.id === x.id)) Store.commit(st => { st.tx.push(x); }); }); } });
   },
   'goal-add': () => goalForm(),
   'goal-edit': el => { const g = S().goals.find(x => x.id === el.dataset.id); if (g) goalForm(g); },
   'goal-del': el => {
     const g = S().goals.find(x => x.id === el.dataset.id); if (!g) return; const n = S().tx.filter(x => x.goalId === g.id).length;
-    confirmBox({ title: t('del.goalTitle'), text: t('del.goalText', { n: esc(g.name), c: n }), ok: t('delete'), danger: true, onOk: () => { Store.commit(st => { st.goals = st.goals.filter(x => x.id !== g.id); st.tx.forEach(x => { if (x.goalId === g.id) x.goalId = null; }); }); closeModal(); toast(t('toast.deleted')); } });
+    confirmBox({ title: t('del.goalTitle'), text: t('del.goalText', { n: esc(g.name), c: n }), ok: t('delete'), danger: true, onOk: () => { Store.commit(st => { st.goals = st.goals.filter(x => x.id !== g.id); st.tx.forEach(x => { if (x.goalId === g.id) x.goalId = null; }); }); closeModal(); Sound.play('delete'); toast(t('toast.deleted')); } });
   },
   'budget-edit': budgetForm, 'plan-edit': planForm, 'opening-edit': openingForm,
   'cat-add': el => catForm(el.dataset.kind),
@@ -394,9 +396,10 @@ const ACT = {
     const used = s.tx.filter(x => x[key] === id).length + s.recurring.filter(x => x[key] === id).length;
     confirmBox({ title: t('del.catTitle'), text: t('del.catText', { n: esc(kind === 'cat' ? catName(id) : srcName(id)), c: used, o: esc(kind === 'cat' ? catName(other) : srcName(other)) }), ok: t('delete'), danger: true, onOk: () => {
       Store.commit(st => { const lk = kind === 'cat' ? 'categories' : 'sources'; st[lk] = st[lk].filter(c => c.id !== id); st.tx.forEach(x => { if (x[key] === id) x[key] = other; }); st.recurring.forEach(x => { if (x[key] === id) x[key] = other; }); if (kind === 'cat' && st.budgets[id]) { st.budgets[other] = (st.budgets[other] || 0) + st.budgets[id]; delete st.budgets[id]; } });
-      closeModal(); toast(t('toast.deleted'));
+      closeModal(); Sound.play('delete'); toast(t('toast.deleted'));
     } });
   },
+  'set-sound': el => { Sound.setEnabled(el.dataset.v === 'on'); if (Sound.isEnabled()) Sound.play('success'); render(); },
   'set-lang': el => { Store.commit(st => { st.settings.lang = el.dataset.v; }); },
   'set-theme': el => { Store.commit(st => { st.settings.theme = el.dataset.v; }); },
   'export-json': () => offerFile('moneyflow-backup-' + D.today() + '.json', exportPayload()),
@@ -411,15 +414,15 @@ const ACT = {
     } catch (e) { if (e && e.name === 'AbortError') return; }
     offerFile(name, data);
   },
-  'rp-create': async el => { el.disabled = true; try { await Store.createRestore(t('rp.manual')); toast(t('toast.rpCreated')); rpRender(); } catch (e) { toast(t(e && e.code === 'tooLarge' ? 'rp.tooLarge' : 'rp.failed')); } finally { el.disabled = false; } },
+  'rp-create': async el => { el.disabled = true; try { await Store.createRestore(t('rp.manual')); Sound.play('success'); toast(t('toast.rpCreated')); rpRender(); } catch (e) { Sound.play('error'); toast(t(e && e.code === 'tooLarge' ? 'rp.tooLarge' : 'rp.failed')); } finally { el.disabled = false; } },
   'rp-restore': async el => {
     const list = await Store.listRestore(), rp = list.find(x => x.id === el.dataset.id); if (!rp) return;
     confirmBox({ title: t('rp.restoreTitle'), text: t('rp.restoreText', { d: new Date(rp.at).toLocaleString() }), ok: t('act.restore'), danger: true, onOk: async () => {
-      let st; try { st = sanitize(JSON.parse(rp.data)).state; } catch (e) { toast(t('rp.failed')); return; }
-      await safeRestorePoint(t('rp.beforeRestore')); st.settings.lang = S().settings.lang; st.settings.theme = S().settings.theme; Store.replace(st); closeModal(); toast(t('toast.restored'));
+      let st; try { st = sanitize(JSON.parse(rp.data)).state; } catch (e) { Sound.play('error'); toast(t('rp.failed')); return; }
+      await safeRestorePoint(t('rp.beforeRestore')); st.settings.lang = S().settings.lang; st.settings.theme = S().settings.theme; Store.replace(st); closeModal(); Sound.play('success'); toast(t('toast.restored'));
     } });
   },
-  'rp-del': async el => { try { await Store.deleteRestore(el.dataset.id); } catch (e) { } rpRender(); },
+  'rp-del': async el => { try { await Store.deleteRestore(el.dataset.id); Sound.play('delete'); } catch (e) { Sound.play('error'); } rpRender(); },
   'reset-all': () => {
     openModal(t('pref.reset'), `<form data-form="reset" novalidate><p>${t('reset.text')}</p>${fld('word', t('reset.type', { w: t('reset.word') }), `<input name="word" autocomplete="off">`)}<div class="form-act">${btn('close-modal', t('cancel'), { cls: 'ghost' })}<button type="submit" class="btn bad">${t('act.reset')}</button></div></form>`);
   },
@@ -433,9 +436,9 @@ const ACT = {
   },
   'welcome-hide': () => Store.commit(st => { st.settings.hideWelcome = true; }),
   'banner-dismiss': () => { UI.bannerHidden = true; renderChrome(); },
-  'use-local': () => { const b = UI.banner; UI.banner = null; try { Store.replace(sanitize(b.local).state); toast(t('toast.restored')); } catch (e) { toast(t('rp.failed')); } },
+  'use-local': () => { const b = UI.banner; UI.banner = null; try { Store.replace(sanitize(b.local).state); Sound.play('success'); toast(t('toast.restored')); } catch (e) { Sound.play('error'); toast(t('rp.failed')); } },
   'keep-cloud': () => { UI.banner = null; Local.save(Store.uid, S()); renderChrome(); },
-  'migrate': () => { const b = UI.banner; UI.banner = null; try { Store.replace(sanitize(b.local).state); toast(t('toast.imported')); } catch (e) { toast(t('rp.failed')); } }
+  'migrate': () => { const b = UI.banner; UI.banner = null; try { Store.replace(sanitize(b.local).state); Sound.play('success'); toast(t('toast.imported')); } catch (e) { Sound.play('error'); toast(t('rp.failed')); } }
 };
 
 const FORMS = {
@@ -444,13 +447,15 @@ const FORMS = {
     if (form.word.value.trim().toUpperCase() !== t('reset.word')) { setErrs(form, { word: t('reset.wrong') }); return; }
     await safeRestorePoint(t('rp.beforeReset'));
     const fresh = emptyState(); fresh.settings.lang = S().settings.lang; fresh.settings.theme = S().settings.theme;
-    Store.replace(fresh); closeModal(); toast(t('toast.reset'));
+    Store.replace(fresh); closeModal(); Sound.play('delete'); toast(t('toast.reset'));
   }
 };
 
 /* ---------- Shell + render ---------- */
 function go(id) {
-  const m = modById(id); UI.view = m.id;
+  const m = modById(id);
+  if (m.id !== UI.view) Sound.play('nav');
+  UI.view = m.id;
   if (location.hash.slice(1) !== m.id) { try { history.replaceState(null, '', '#' + m.id); } catch (e) { location.hash = m.id; } }
   closeModal(); render(); window.scrollTo(0, 0);
 }
@@ -509,6 +514,13 @@ function render() {
 }
 
 /* ---------- Events ---------- */
+// Tap sound for buttons and tappable tiles. Saves, deletes, errors and page changes play their own sound instead.
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('button, a[href], summary, [role=button], label.ttile, .tseg label, .icgrid label, .swgrid label, label.check');
+  if (!el || el.disabled || el.type === 'submit') return;
+  if (el.dataset.act === 'nav' || el.dataset.act === 'goto-month' || el.dataset.act === 'set-sound') return;
+  Sound.tap();
+}, true);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (el && !el.disabled && ACT[el.dataset.act]) { e.preventDefault(); ACT[el.dataset.act](el, e); return; }
@@ -629,5 +641,5 @@ function pwaSetup() {
 }
 window.addEventListener('beforeinstallprompt', e => { if (!STANDALONE) return; e.preventDefault(); deferredPrompt = e; UI.installable = true; if (UI.booted) { renderChrome(); if (UI.view === 'preferences') render(); } });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; UI.installable = false; UI.inApp = true; if (UI.booted) { toast(t('toast.pwaInstalled')); renderChrome(); if (UI.view === 'preferences') render(); } });
-window.MMP = { version: "2.0", schema: SCHEMA, Store, F, Money, D, MODULES, ACT, UI, S, go }; // extension + diagnostics handle
+window.MMP = { version: "2.0", schema: SCHEMA, Store, F, Money, D, MODULES, ACT, UI, S, go, Sound }; // extension + diagnostics handle
 boot();

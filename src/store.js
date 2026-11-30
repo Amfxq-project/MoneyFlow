@@ -147,7 +147,7 @@ const Store = {
     if (Store.pending.has(path)) { Store.write(path); return; }
     if (!Store.pending.size && !Store.inflight.size) { Store.sync = 'saved'; Store.syncErr = null; Store.emit(); }
   },
-  fail(code) { Store.sync = 'error'; Store.syncErr = code; Store.emit(); },
+  fail(code) { if (Store.sync !== 'error' && typeof Sound !== 'undefined') Sound.play('error'); Store.sync = 'error'; Store.syncErr = code; Store.emit(); },
   retry() { Store.sync = 'saving'; Store.syncErr = null; Store.emit(); Store.flush(); },
   busy() { return (Store.mode === 'cloud' && (Store.pending.size > 0 || Store.inflight.size > 0 || Store.sync === 'saving')) || (STANDALONE && (IDB.busy || IDB.next !== null)); },
   async rpGet() { if (STANDALONE && IDB.ok) { try { return JSON.parse(await IDB.get('restore') || '[]'); } catch (e) { return []; } } return Local.restoreList(Store.uid); },
