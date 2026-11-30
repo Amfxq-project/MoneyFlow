@@ -126,6 +126,7 @@ Susunan kod sumber:
 - `src/i18n.js`: semua teks Bahasa Melayu dan English
 - `src/core.js`: wang (dalam sen), tarikh, semua formula kewangan, pengesahan data, migrasi skema
 - `src/store.js`: storan (IndexedDB / localStorage, dan storan awan apabila dibuka dalam Claude)
+- `src/sound.js`: kesan bunyi (Web Audio API, tanpa fail audio)
 - `src/ui.js`: ikon, paparan setiap modul, carta
 - `src/app.js`: borang, tindakan butang, navigasi, eksport/import, pemasangan PWA, service worker
 
@@ -133,7 +134,16 @@ Kod yang sama juga berjalan dalam Claude. Ia mengesan sendiri sama ada ia berada
 
 ---
 
-## 8. Soalan lazim
+## 8. Kesan bunyi
+
+MoneyFlow memainkan bunyi pendek apabila butang ditekan, transaksi disimpan, rekod dipadam, ralat berlaku dan halaman ditukar.
+Bunyi dijana terus oleh pelayar (Web Audio API), jadi tiada fail audio dan ia berfungsi tanpa internet.
+
+- Hidupkan atau matikan di **Tetapan & data → Paparan → Kesan Bunyi**. Lalai: **Hidup**.
+- Pilihan ini disimpan dalam kunci localStorage berasingan, `moneyflow.sound`, dan tidak menyentuh data kewangan.
+- Di iPhone, bunyi mengikut suis senyap telefon dan tidak menghentikan muzik yang sedang dimainkan.
+
+## 9. Soalan lazim
 
 **Adakah ia memerlukan internet?**
 Hanya kali pertama dibuka, untuk memuat turun aplikasi dan fon Nunito. Selepas itu ia berfungsi tanpa internet.
@@ -160,5 +170,6 @@ MoneyFlow is a dependency-free Progressive Web App (vanilla HTML/CSS/JS).
 - **Data:** stored on-device in IndexedDB, mirrored to localStorage, with persistent-storage requested. Nothing is sent to any server.
 - **Backups:** JSON export/import with validation and merge/replace, CSV exports, and five on-device restore points.
 - **Offline:** `sw.js` precaches the app shell and caches Google Fonts at runtime.
+- **Sound effects:** `src/sound.js` synthesises all UI sounds with the Web Audio API (no audio files). Toggle: Settings → Kesan Bunyi; preference key `moneyflow.sound`.
 - **Edit:** change files in `src/`, run `node tools/build.js` (rebuilds `js/app.js` and bumps the service-worker version), then `node tests/core.test.js`.
 - **Compatibility:** backups exported from the Claude version (`"app": "MyMoneyPro"`) import directly and are migrated to schema 2 automatically.

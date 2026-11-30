@@ -1,7 +1,7 @@
 /* MoneyFlow service worker — offline app shell.
    VERSION is rewritten by tools/build.js whenever the app changes, which makes
    phones download the new version and show "A new version is ready". */
-const VERSION = '2.0-f8dcbb7464';
+const VERSION = '2.0-22c4da046d';
 const CACHE = 'moneyflow-' + VERSION;
 const FONT_CACHE = 'moneyflow-fonts';
 const ASSETS = [

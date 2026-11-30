@@ -56,6 +56,7 @@ const IC = {
   laptop: 'M5 5h14v10H5zM2.5 19h19', star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z',
   coins: 'M9 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM15.5 9.2a5 5 0 1 1-6.3 6.3M8 6.5h1.2v3.5', percent: 'M19 5L5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   receipt: 'M6 2.5h12v19l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4', dots: 'M5 12h.01M12 12h.01M19 12h.01',
+  sound: 'M4 9.5v5h3.5l4.5 4V5.5l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11', mute: 'M4 9.5v5h3.5l4.5 4V5.5l-4.5 4zM16 10l5 5M21 10l-5 5',
   sun: 'M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z', monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9M12 3C9.5 5.5 8.2 8.5 8.2 12s1.3 6.5 3.8 9',
@@ -433,6 +434,7 @@ function vPrefs() {
   return pageHead(mod, '') + `<div class="grid2">
   ${card(t('pref.display'), `<div class="pref"><span>${ic('globe')}${t('pref.lang')}</span>${seg('set-lang', s.settings.lang, [['ms', 'BM'], ['en', 'EN']])}</div>
     <div class="pref"><span>${ic('sun')}${t('pref.theme')}</span>${seg('set-theme', s.settings.theme, [['light', t('theme.light'), 'sun'], ['dark', t('theme.dark'), 'moon'], ['system', t('theme.system'), 'monitor']])}</div>
+    <div class="pref"><span>${ic(Sound.isEnabled() ? 'sound' : 'mute')}${t('pref.sound')}</span>${seg('set-sound', Sound.isEnabled() ? 'on' : 'off', [['on', t('sound.on')], ['off', t('sound.off')]])}</div>
     <div class="pref"><span>${ic('coins')}${t('pref.currency')}</span><b>MYR · RM</b></div>`, { icon: 'sparkle', color: 'pink' })}
   ${card(t('pref.storage'), `<p class="alert a-${st.cls}">${ic(st.cls === 'ok' ? 'lock' : 'alert')}${st.text}</p>
     <div class="tiles">${[['export-json', 'dl', 'mint', t('act.exportJson')], ['export-csv-tx', 'note', 'sky', t('act.exportCsvTx')], ['export-csv-month', 'chart', 'teal', t('act.exportCsvMonth')], ['import-open', 'ul', 'lavender', t('act.import')]].concat(STANDALONE && navigator.share ? [['share-json', 'link', 'pink', t('act.shareBackup')]] : []).map(([a, i, c, l]) => `<button type="button" class="tile" data-act="${a}">${bub(i, c)}<span>${l}</span></button>`).join('')}</div>
